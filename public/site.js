@@ -28,7 +28,12 @@ document.querySelectorAll('[data-cookie]').forEach(b=>b.addEventListener('click'
  dialog.close();
 }));
 const labels={company:'Bedrijfsnaam',name:'Contactpersoon',email:'E-mail',phone:'Telefoon',pickup:'Laadplaats en land',delivery:'Losplaats en land',loadDate:'Laaddatum',unloadDate:'Losdatum / tijdvenster',temperature:'Gewenste temperatuur',pallets:'Aantal pallets',weight:'Gewicht (kg)',goods:'Type goederen',mode:'Transportvorm',message:'Opmerking'};
-const getData=form=>Object.fromEntries(new FormData(form));
+const getData=form=>{
+ const data=Object.fromEntries(new FormData(form));
+ const destination=form.querySelector('[data-delivery-country]');
+ if(destination) data.delivery=`${data.delivery.trim()}, ${destination.value.trim()}`;
+ return data;
+};
 const body=d=>'Transportaanvraag OKT Logistics\n\n'+Object.entries(labels).map(([key,label])=>label+': '+(d[key]||'Niet opgegeven')).join('\n')+'\n\nGraag uw beoordeling van prijs en beschikbaarheid.';
 const filePage=name=>location.protocol==='file:'?name+'.html':'/'+(name==='index'?'':name+'/');
 document.querySelectorAll('[data-quote-form]').forEach(form=>{
@@ -41,9 +46,11 @@ document.querySelectorAll('[data-quote-form]').forEach(form=>{
  });
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(busy||!form.reportValidity())return;const d=getData(form);
-  if(!config.emailReady){location.href='mailto:aanvraag@okttrans.nl?subject='+encodeURIComponent('Transportaanvraag '+d.pickup+' → '+d.delivery)+'&body='+encodeURIComponent(body(d));status.textContent='Uw e-mailprogramma is geopend met de ingevulde gegevens. Verstuur de e-mail daar zelf. Opent er niets? Download de aanvraag en mail deze naar aanvraag@okttrans.nl.';return;}
-  busy=true;submit.disabled=true;status.textContent='Uw aanvraag wordt verstuurd…';status.dataset.error='false';
+  busy=true;submit.disabled=true;status.dataset.error='false';
   try{
+   await configReady;
+   if(!config.emailReady){location.href='mailto:aanvraag@okttrans.nl?subject='+encodeURIComponent('Transportaanvraag '+d.pickup+' → '+d.delivery)+'&body='+encodeURIComponent(body(d));status.textContent='Uw e-mailprogramma is geopend met de ingevulde gegevens. Verstuur de e-mail daar zelf. Opent er niets? Download de aanvraag en mail deze naar aanvraag@okttrans.nl.';return;}
+   status.textContent='Uw aanvraag wordt verstuurd…';
    const res=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json','X-Form-Token':token,'Idempotency-Key':requestId},body:JSON.stringify(d)});const result=await res.json();
    if(!res.ok)throw new Error(result.error||'Verzenden lukt niet. Uw gegevens blijven staan.');
    write(sessionStorage,'okt-confirmation',JSON.stringify({reference:result.reference,time:Date.now()}));
@@ -55,9 +62,10 @@ document.querySelectorAll('[data-quote-form]').forEach(form=>{
 });
 const confirmation=document.querySelector('[data-confirmation]');
 if(confirmation){try{const value=JSON.parse(read(sessionStorage,'okt-confirmation')||'null');if(value&&Date.now()-value.time<30*60*1000)confirmation.textContent='Uw aanvraag is aangeboden aan onze e-maildienst. Referentie: '+value.reference+'. Operations beoordeelt prijs en beschikbaarheid. Dit is nog geen bevestigde transportopdracht.';}catch{}}
-if(location.protocol!=='file:')fetch('/api/config',{cache:'no-store'}).then(r=>r.json()).then(c=>{
+const configReady=location.protocol==='file:'?Promise.resolve():fetch('/api/config',{cache:'no-store',signal:AbortSignal.timeout?.(6000)}).then(r=>r.ok?r.json():null).then(c=>{
+ if(!c||typeof c.emailReady!=='boolean')return;
  config=c;token=c.token||'';
- document.querySelectorAll('[data-quote-form]').forEach(form=>{if(c.emailReady){form.querySelector('[type=submit]').textContent='Transportaanvraag versturen';form.querySelector('.form-status').textContent='Uw aanvraag wordt rechtstreeks naar operations verstuurd.';}});
+ document.querySelectorAll('[data-quote-form]').forEach(form=>{if(c.emailReady){form.querySelector('[type=submit]').textContent=form.querySelector('[data-delivery-country]')?'Verstuur offerteaanvraag':'Transportaanvraag versturen';form.querySelector('.form-status').textContent='Uw aanvraag wordt rechtstreeks naar operations verstuurd.';}});
  if(c.gaId&&!read(localStorage,'okt-consent'))dialog.showModal();analytics();
 }).catch(()=>{});
 document.querySelectorAll('a[href^="tel:"],a[href^="mailto:"]').forEach(a=>a.addEventListener('click',()=>{if(window.gtag&&read(localStorage,'okt-consent')==='analytics')window.gtag('event','contact_click',{method:a.href.startsWith('tel:')?'phone':'email'});}));

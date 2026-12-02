@@ -16,6 +16,19 @@ test('unconfigured form never claims success',()=>app({env:{},mailFetch:()=>{thr
 const config=await fetch(base+'/api/config').then(r=>r.json());assert.equal(config.emailReady,false);
 const headers=await prepare(base,advance);const r=await fetch(base+'/api/quote',{method:'POST',headers,body:JSON.stringify(valid)});assert.equal(r.status,503);
 }));
+test('country routes link to their quote forms and prefill an editable destination country',()=>app({env:{}},async({base})=>{
+ for(const [route,country] of [['koeltransport-duitsland','Duitsland'],['koeltransport-frankrijk','Frankrijk']]){
+  const html=await fetch(`${base}/${route}/`).then(r=>r.text());
+  assert.ok(html.includes(`href="/${route}/#offerte">Vraag een offerte aan voor ${country}</a>`));
+  assert.match(html,/<section[^>]* id="offerte">/);
+  assert.match(html,/<input[^>]*name="delivery"[^>]* required/);
+  assert.match(html,new RegExp(`<input[^>]*data-delivery-country[^>]* required[^>]* value="${country}"`));
+ }
+ const article=await fetch(`${base}/koeltransport-frankrijk-rungis/`).then(r=>r.text());
+ assert.match(article,/href="\/koeltransport-frankrijk\/#offerte">Vraag een offerte aan voor koeltransport naar Frankrijk<\/a>/);
+ const contact=await fetch(`${base}/contact/`).then(r=>r.text());
+ assert.doesNotMatch(contact,/data-delivery-country/);
+}));
 test('server validation, origin and bot checks',()=>app({env:{RESEND_API_KEY:'mock',MAIL_FROM:'sender@example.com',PRIVACY_READY:'true'}},async({base,advance})=>{
 const headers=await prepare(base,advance);
 for(const [change,status] of [[{company:''},400],[{email:'a\nb@example.com'},400],[{loadDate:'2020-02-30'},400],[{pallets:'-1'},400],[{website:'bot'},400]]){const r=await fetch(base+'/api/quote',{method:'POST',headers,body:JSON.stringify({...valid,...change})});assert.equal(r.status,status);}

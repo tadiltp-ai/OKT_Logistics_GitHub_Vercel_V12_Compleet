@@ -12,7 +12,7 @@ test('Germany service landing page has one focused canonical and indexable conte
   const canonical=site.domain+'/koeltransport-duitsland/';
   assert.ok(html.includes('rel="canonical" href="'+canonical+'"'));
   assert.equal([...html.matchAll(/<h1\b/gi)].length,1);
-  assert.match(html,/<h1[^>]*>Koeltransport naar Duitsland vanuit Nederland<\/h1>/);
+  assert.match(html,/<h1[^>]*>Koel- en vriestransport naar Duitsland en het Ruhrgebied<\/h1>/);
   assert.match(html,/Essen/);
   assert.match(html,/Hückelhoven/);
   assert.match(html,/Hannover/);
