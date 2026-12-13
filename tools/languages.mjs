@@ -57,7 +57,13 @@ export function finishLanguages(root,pages,site){
    fs.writeFileSync(path.join(pub,route.slice(1,-1).replaceAll('/','--')+'.html'),h);
   }
  }
- const entries=pages.filter(p=>!['hidden','draft'].includes(p.type)).flatMap(p=>['nl','en','de'].map(l=>`<url><loc>${site.domain+routes[l][p.slug]}</loc><lastmod>${l==='nl'?p.lastModified:(lastModified[l][p.slug]||'2026-10-06')}</lastmod>${alt(p.slug,true)}</url>`));
- fs.writeFileSync(path.join(pub,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'+entries.join('\n')+'\n</urlset>');
+ const entries=pages.filter(p=>!['hidden','draft'].includes(p.type)).flatMap(p=>{
+  const imageUrls=p.slug==='over-ons'
+   ? [...p.main.matchAll(/<img\b[^>]*\ssrc="(assets\/over-ons\/[^"]+)"/g)].map(([,src])=>new URL(src,site.domain).href)
+   : [];
+  const galleryImages=imageUrls.map(url=>`<image:image><image:loc>${esc(url)}</image:loc></image:image>`).join('');
+  return ['nl','en','de'].map(l=>`<url><loc>${site.domain+routes[l][p.slug]}</loc><lastmod>${l==='nl'?p.lastModified:(lastModified[l][p.slug]||'2026-10-06')}</lastmod>${alt(p.slug,true)}${l==='nl'?galleryImages:''}</url>`);
+ });
+ fs.writeFileSync(path.join(pub,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+entries.join('\n')+'\n</urlset>');
  return pages.length*3;
 }
