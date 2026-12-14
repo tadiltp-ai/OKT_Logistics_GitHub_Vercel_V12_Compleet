@@ -46,7 +46,7 @@ export function finishLanguages(root,pages,site){
     if([].concat(s['@type']).includes('Organization'))return s;
     const v=localize(s);
     if(v['@type']==='WebSite'){v.url=site.domain+'/';v.inLanguage=['nl-NL','en-GB','de-DE'];}
-    else if(['WebPage','AboutPage','ContactPage','Article'].includes(v['@type'])){v.inLanguage=lang==='de'?'de-DE':'en-GB';v.description=description;if(v.name)v.name=title;if(v['@type']==='Article'){v.headline=decode(h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]);if(lastModified[lang][p.slug])v.dateModified=lastModified[lang][p.slug];}}
+    else if(['WebPage','AboutPage','ContactPage','Article'].includes(v['@type'])){v.inLanguage=lang==='de'?'de-DE':'en-GB';v.description=description;if(v.name)v.name=title;if(v.dateModified){if(lastModified[lang][p.slug])v.dateModified=lastModified[lang][p.slug];else delete v.dateModified;}if(v['@type']==='Article'){v.headline=decode(h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]);if(lastModified[lang][p.slug])v.dateModified=lastModified[lang][p.slug];}}
     if(v['@type']==='Service'){v.description=description;v.name=decode(h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]);}
     return v;
    });

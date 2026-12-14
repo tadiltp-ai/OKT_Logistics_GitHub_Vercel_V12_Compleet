@@ -59,3 +59,30 @@ test('translated structured data follows visible headings and editorial dates',(
   }
  }
 });
+
+test('service update dates match the published language version',()=>{
+ const routes=JSON.parse(fs.readFileSync(path.join(root,'tools/language-routes.json'),'utf8'));
+ for(const slug of ['koeltransport','geconditioneerd-transport']){
+  const content=JSON.parse(fs.readFileSync(path.join(root,'content',slug+'.json'),'utf8'));
+  const nl=fs.readFileSync(path.join(root,'public',slug+'.html'),'utf8');
+  const graph=JSON.parse(nl.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(graph.find(s=>s['@type']==='WebPage').dateModified,content.lastModified);
+  assert.ok(nl.includes(`<time datetime="${content.lastModified}">`));
+  for(const lang of ['en','de']){
+   const data=JSON.parse(fs.readFileSync(path.join(root,'content/translations',lang+'.json'),'utf8'));
+   const updates=JSON.parse(fs.readFileSync(path.join(root,'content/translations/editorial-updates.json'),'utf8'))[lang]||{};
+   const translated=fs.readFileSync(path.join(root,'public',routes[lang][slug].slice(1,-1).replaceAll('/','--')+'.html'),'utf8');
+   const schemas=JSON.parse(translated.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+   assert.equal(schemas.find(s=>s['@type']==='WebPage').dateModified,updates[slug]?.lastModified||data.lastModified?.[slug]);
+  }
+ }
+});
+
+test('footer service links do not alter the product comparison',()=>{
+ const html=fs.readFileSync(path.join(root,'public/geconditioneerd-transport.html'),'utf8');
+ const table=html.match(/<table>[\s\S]*?<\/table>/)[0];
+ assert.match(table,/href="\/koeltransport\/"/);
+ assert.match(table,/href="\/vriestransport\/"/);
+ assert.doesNotMatch(table,/koeltransport-brabant/);
+ assert.match(html.match(/<footer[\s\S]*?<\/footer>/)[0],/href="\/koeltransport-brabant\/"/);
+});

@@ -11,10 +11,11 @@ export function finishSeo(root,pages,site){
  const entityGraph=(schemas,p,route,lang)=>{
   const org=schemas.find(s=>[].concat(s['@type']).includes('Organization'));
   org.identifier={'@type':'PropertyValue',propertyID:'KvK',value:site.kvk};
+  org.description='OKT Logistics BV verzorgt koeltransport, vriestransport en geconditioneerd transport voor levensmiddelen, dranken en andere temperatuurgevoelige goederen in Nederland, Duitsland, België en Frankrijk.';
   const website={'@context':'https://schema.org','@type':'WebSite','@id':site.domain+'/#website',url:site.domain+'/',name:site.name,inLanguage:['nl-NL','en-GB'],publisher:{'@id':org['@id']}};
   const existing=schemas.find(s=>s['@type']==='WebSite');if(existing)Object.assign(existing,website);else schemas.push(website);
   const pageType=['over-ons','/en/about-us/'].includes(p.slug||route)?'AboutPage':['contact','/en/contact/'].includes(p.slug||route)?'ContactPage':'WebPage';
-  schemas.push({'@context':'https://schema.org','@type':pageType,'@id':site.domain+route+'#webpage',url:site.domain+route,name:p.title,description:p.description,inLanguage:lang==='en'?'en-GB':'nl-NL',isPartOf:{'@id':website['@id']},about:{'@id':org['@id']},publisher:{'@id':org['@id']}});
+  schemas.push({'@context':'https://schema.org','@type':pageType,'@id':site.domain+route+'#webpage',url:site.domain+route,name:p.title,description:p.description,inLanguage:lang==='en'?'en-GB':'nl-NL',...(['koeltransport','geconditioneerd-transport'].includes(p.slug)&&p.lastModified?{dateModified:p.lastModified}:{}),isPartOf:{'@id':website['@id']},about:{'@id':org['@id']},publisher:{'@id':org['@id']}});
   for(const service of schemas.filter(s=>s['@type']==='Service')){service['@id']=site.domain+route+'#service';service.url=site.domain+route;service.provider={'@id':org['@id']};}
   return schemas;
  };
@@ -53,7 +54,7 @@ export function finishSeo(root,pages,site){
   html=html.replace('<a class="btn btn-blue" href="/contact/">Offerte aanvragen</a>','<a href="/koeltransport-brabant/">Brabant</a><a class="btn btn-blue" href="/contact/">Offerte aanvragen</a>');
   const pair=pairFor(p.slug);
   html=html.replace('</nav></div></header>',`<span class="language-switch" aria-label="Taal"><a href="${nlRoute(p.slug)}" lang="nl" aria-current="true">NL</a><a href="${pair?.route||'/en/'}" lang="en">EN</a></span></nav></div></header>`);
-  html=html.replace('<a href="/koeltransport/">Koeltransport</a>','<a href="/koeltransport/">Koeltransport</a><a href="/koeltransport-brabant/">Koeltransport Brabant</a>');
+  html=html.replace(/<footer[\s\S]*?<\/footer>/,footer=>footer.replace('<a href="/koeltransport/">Koeltransport</a>','<a href="/koeltransport/">Koeltransport</a><a href="/koeltransport-brabant/">Koeltransport Brabant</a>'));
   html=html.replace(/<footer[\s\S]*?<\/footer>/,f=>f.replace(/<h2>/g,'<h3 class="heading-as-h2">').replace(/<\/h2>/g,'</h3>')).replace('<h2 id="cookie-heading">','<h3 class="heading-as-h2" id="cookie-heading">').replace('Uw privacykeuze</h2>','Uw privacykeuze</h3>');
   if(p.slug!=='index'&&!html.includes('class="breadcrumbs"'))html=html.replace(/(<main[^>]*>)/,`$1<div class="container"><nav class="breadcrumbs" aria-label="Broodkruimel"><a href="/">Home</a> / <span aria-current="page">${esc(p.title.split('|')[0])}</span></nav></div>`);
   if(p.slug==='index')html=html.replace(/<img[^>]*src="assets\/homepage-lineage-1920.webp"[^>]*>/,tag=>tag.replace(/srcset="[^"]*"/,'srcset="'+[640,960,1280,1920].map(w=>`assets/homepage-lineage-${w}.webp ${w}w`).join(', ')+'"'));
