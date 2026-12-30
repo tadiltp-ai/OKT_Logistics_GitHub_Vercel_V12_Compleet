@@ -74,7 +74,7 @@ export function createApp({env=process.env,mailFetch=fetch,now=Date.now}={}){
   const file=decoded==='/'?'index.html':decoded.endsWith('/')?decoded.slice(1,-1).replaceAll('/','--')+'.html':decoded.slice(1);
   const absolute=path.resolve(publicDir,file);let status=200,target=absolute;
   if(!absolute.startsWith(publicDir+path.sep)||!fs.existsSync(absolute)||!fs.statSync(absolute).isFile()){status=404;target=path.join(publicDir,'404.html');}
-  const ext=path.extname(target);const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'application/javascript;charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.xml':'application/xml;charset=utf-8','.txt':'text/plain;charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
+  const ext=path.extname(target);const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.js':'application/javascript;charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.xml':'application/xml;charset=utf-8','.txt':'text/plain;charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json','.pdf':'application/pdf'};
   let bytes=fs.readFileSync(target);
   if(ext==='.html'){
    let content=bytes.toString(); if(!content.includes('<base '))content=content.replace('<head>','<head><base href="/">');

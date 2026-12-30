@@ -13,6 +13,9 @@ test('Vercel artifact serves routes without building or writing at runtime',asyn
  assert.ok(!fs.existsSync(path.join(fn,'.env')));
  assert.ok(!fs.existsSync(path.join(output,'static/content')));
  assert.ok(fs.existsSync(path.join(output,'static/assets')));
+ const termsPdf=fs.readFileSync(path.join(output,'static/assets/okt-algemene-voorwaarden-2026-12-02.pdf'));
+ assert.equal(termsPdf.subarray(0,5).toString(),'%PDF-');
+ assert.equal(termsPdf.length,106407);
  // The artifact test must not inherit live mail credentials from the Vercel build.
  const mailKeys=['RESEND_API_KEY','MAIL_FROM','PRIVACY_READY','FORM_TOKEN_SECRET','PUBLIC_ORIGIN','SITE_ORIGIN'];
  const savedMailEnv=Object.fromEntries(mailKeys.map(k=>[k,process.env[k]]));
@@ -22,6 +25,11 @@ test('Vercel artifact serves routes without building or writing at runtime',asyn
  const base='http://127.0.0.1:'+server.address().port;
  try{
   for(const route of ['/','/contact/','/koeltransport-duitsland/','/sitemap.xml'])assert.equal((await fetch(base+route)).status,200);
+  for(const [route,page] of [['/algemene-voorwaarden/',7],['/en/terms-and-conditions/',4],['/de/geschaeftsbedingungen/',1]]){
+   const response=await fetch(base+route);assert.equal(response.status,200);
+   const html=await response.text();assert.ok(html.includes('href="/assets/okt-algemene-voorwaarden-2026-12-02.pdf#page='+page+'"'),route);
+   assert.ok(html.includes('href="/assets/okt-algemene-voorwaarden-2026-12-02.pdf" download'),route);
+  }
   const redirect=await fetch(base+'/diepvriestransport.html?q=test',{redirect:'manual'});assert.equal(redirect.status,301);assert.equal(redirect.headers.get('location'),'/vriestransport/?q=test');
   const config=JSON.parse(fs.readFileSync(path.join(output,'config.json'),'utf8'));
   for(const [from,to] of Object.entries(JSON.parse(fs.readFileSync(path.join(root,'content/redirects.json'),'utf8')))){
